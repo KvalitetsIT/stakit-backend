@@ -18,7 +18,7 @@ jobs:
         echo "DOCKER_DOCUMENTATION=kvalitetsit/stakit-backend-documentation" >> $GITHUB_ENV
 
 # Checkout source code
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v6.0.3
 
 # Fail if DOCKER_SERVICE is stakit-backend and repo is not stakit-backend. This step can be deleted once
     - name: Initial build
@@ -41,7 +41,7 @@ jobs:
 
 # Login to docker hub using secrets in GitHub.
     - name: Login to docker
-      uses: docker/login-action@v3
+      uses: docker/login-action@v4.8.0
       with:
         username: ${{ secrets.DOCKER_HUB_USER }}
         password: ${{ secrets.DOCKER_HUB_PASSWORD }}
@@ -98,7 +98,7 @@ jobs:
       run: ./build/docker-push.sh ${{ env.DOCKER_DOCUMENTATION }}:${{ steps.tag.outputs.VERSION }}
 
     - name: Create Release Notes
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3.0.4
       if: ${{ steps.tag.conclusion != 'skipped' }}
       with:
         generate_release_notes: true

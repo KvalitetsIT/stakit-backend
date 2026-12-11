@@ -1,16 +1,15 @@
 package dk.kvalitetsit.stakit.dao;
 
 import dk.kvalitetsit.stakit.dao.entity.ServiceStatusEntity;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
-import static org.junit.Assert.*;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class ServiceStatusDaoImplTest extends AbstractDaoTest {
     @Autowired
@@ -20,7 +19,7 @@ public class ServiceStatusDaoImplTest extends AbstractDaoTest {
     private TestDataHelper testDataHelper;
     private long defaultGroupId;
 
-    @Before
+    @BeforeEach
     public void setup() {
         defaultGroupId = testDataHelper.findDefaultGroupId();
     }
@@ -110,5 +109,47 @@ public class ServiceStatusDaoImplTest extends AbstractDaoTest {
     public void testDeleteNotFound() {
         var result = serviceStatusDao.deleteFromServiceConfigurationUuid(UUID.randomUUID());
         assertFalse(result);
+    }
+
+    @Test
+    public void testFindLatestBefore() {
+        var now = OffsetDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+        var serviceUuid = UUID.randomUUID();
+
+        var statusConfiguration = testDataHelper.createServiceConfiguration("service", "name", false, defaultGroupId, serviceUuid, "OK", "description");
+        testDataHelper.createServiceStatus(statusConfiguration, "OK", now.minusDays(3));
+        testDataHelper.createServiceStatus(statusConfiguration, "NOT_OK", now.minusDays(2));
+        testDataHelper.createServiceStatus(statusConfiguration, "OK", now.minusDays(1));
+
+        var anotherStatusConfiguration = testDataHelper.createServiceConfiguration("another-service", "another-name", false, defaultGroupId, "OK", "description");
+        testDataHelper.createServiceStatus(anotherStatusConfiguration, "PARTIAL_NOT_OK", now.minusHours(36));
+
+        var result = serviceStatusDao.findLatestBefore(serviceUuid, now.minusHours(36));
+        assertTrue(result.isPresent());
+        assertEquals("NOT_OK", result.get().status());
+        assertEquals(now.minusDays(2), result.get().statusTime());
+
+        assertTrue(serviceStatusDao.findLatestBefore(serviceUuid, now.minusDays(4)).isEmpty());
+    }
+
+    @Test
+    public void testFindFrom() {
+        var now = OffsetDateTime.now().truncatedTo(ChronoUnit.MILLIS);
+        var serviceUuid = UUID.randomUUID();
+
+        var statusConfiguration = testDataHelper.createServiceConfiguration("service", "name", false, defaultGroupId, serviceUuid, "OK", "description");
+        testDataHelper.createServiceStatus(statusConfiguration, "OK", now.minusDays(1));
+        testDataHelper.createServiceStatus(statusConfiguration, "NOT_OK", now.minusDays(3));
+        testDataHelper.createServiceStatus(statusConfiguration, "PARTIAL_NOT_OK", now.minusDays(2));
+
+        var anotherStatusConfiguration = testDataHelper.createServiceConfiguration("another-service", "another-name", false, defaultGroupId, "OK", "description");
+        testDataHelper.createServiceStatus(anotherStatusConfiguration, "NOT_OK", now.minusDays(1));
+
+        var result = serviceStatusDao.findFrom(serviceUuid, now.minusDays(2));
+        assertEquals(2, result.size());
+        assertEquals("PARTIAL_NOT_OK", result.get(0).status());
+        assertEquals(now.minusDays(2), result.get(0).statusTime());
+        assertEquals("OK", result.get(1).status());
+        assertEquals(now.minusDays(1), result.get(1).statusTime());
     }
 }
