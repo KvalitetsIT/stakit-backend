@@ -95,6 +95,16 @@
             <artifactId>logback-classic</artifactId>
         </dependency>
 
+        <!-- Jackson module configuration -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
+        </dependency>
+
         <!-- JWT Stuff -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
