@@ -77,6 +77,11 @@ public class StakitConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
+    public StatusHistoryService statusHistoryService(ServiceConfigurationDao serviceConfigurationDao, ServiceStatusDao serviceStatusDao) {
+        return new StatusHistoryServiceImpl(serviceConfigurationDao, serviceStatusDao);
+    }
+
+    @Bean
     public GroupService groupService(GroupConfigurationDao groupConfigurationDao, ServiceConfigurationDao serviceConfigurationDao, MailSubscriptionGroupDao mailSubscriptionGroupDao) {
         return new GroupServiceImpl(groupConfigurationDao, serviceConfigurationDao, mailSubscriptionGroupDao);
     }
@@ -158,10 +163,5 @@ public class StakitConfiguration implements WebMvcConfigurer {
     @RequestScope
     public UserContextService userContextService(HttpServletRequest request, JwtTokenParser tokenParser) {
         return new UserContextServiceImpl(request, tokenParser);
-    }
-
-    @Override
-    public void configurePathMatch(PathMatchConfigurer configurer) {
-        configurer.setUseTrailingSlashMatch(true);
     }
 }
